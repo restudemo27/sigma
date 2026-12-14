@@ -36,6 +36,15 @@ Setiap rilis baru, naikkan `VERSI` di `sw.js` dan `js/inti.js` serta `?v=` di `i
 
 ## Catatan rilis
 
+**v1.2.0**
+- Tampilan baru bergaya aplikasi HP: biru elektrik, latar lavender lembut, mode gelap indigo, kartu putih membulat.
+- Beranda baru: Kartu Guru (dengan foto) dan ringkasan Hari ini, strip Semua Menu, banner pengingat yang bisa digeser, cincin kehadiran per kelas dan tren 6 minggu, KPI biru seragam.
+- HP: bilah atas biru dengan sapaan, navigasi bawah dengan tombol bulat **Input** di tengah (Absensi, Jurnal, Nilai, Catatan siswa), menu samping dengan kartu profil.
+- Absensi: pita tanggal satu minggu (Sen–Min) untuk berpindah hari dengan cepat.
+- Akun Saya: unggah foto Kartu Guru (dipotong dan dikecilkan otomatis), pilihan tampilan Sistem / Terang / Gelap.
+- Layar pembuka biru saat aplikasi dibuka.
+- Backend berubah di 3 berkas: `Config.gs`, `Auth.gs`, `Master.gs` (kolom `foto` di tab Pengguna ditambahkan otomatis saat foto pertama disimpan).
+
 **v1.1.0**
 - Perbaikan: klik baris tabel membuat daftar kosong ("Menampilkan NaN–NaN").
 - Tombol aksi di setiap baris: Ubah, Hapus, dan menu Lainnya (lihat detail, pindah kelas, ubah status, duplikat, salin jurnal, reset sandi, nonaktifkan akun, dll.).

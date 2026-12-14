@@ -1,10 +1,10 @@
 /* SIGMA — service worker.
    Aset statis: cache dulu + segarkan di latar. Navigasi: jaringan dulu, cadangan cache saat offline.
    Permintaan ke Google Apps Script (API) TIDAK PERNAH di-cache. Naikkan VERSI setiap rilis. */
-var VERSI = 'sigma-v1.1.0';
-var ASET = ['./', './index.html', './manifest.json', './css/style.css?v=1.1.0', './js/config.js?v=1.1.0', './js/ikon.js?v=1.1.0', './js/inti.js?v=1.1.0', './js/ui.js?v=1.1.0',
-  './js/ekspor.js?v=1.1.0', './js/hal-masuk.js?v=1.1.0', './js/hal-beranda.js?v=1.1.0', './js/hal-data.js?v=1.1.0', './js/hal-ajar.js?v=1.1.0', './js/hal-dokumen.js?v=1.1.0',
-  './js/hal-laporan.js?v=1.1.0', './js/hal-pengaturan.js?v=1.1.0', './js/app.js?v=1.1.0', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon.svg', './icons/rm-digital-studio.png'];
+var VERSI = 'sigma-v1.2.0';
+var ASET = ['./', './index.html', './manifest.json', './css/style.css?v=1.2.0', './js/config.js?v=1.2.0', './js/ikon.js?v=1.2.0', './js/inti.js?v=1.2.0', './js/ui.js?v=1.2.0',
+  './js/ekspor.js?v=1.2.0', './js/hal-masuk.js?v=1.2.0', './js/hal-beranda.js?v=1.2.0', './js/hal-data.js?v=1.2.0', './js/hal-ajar.js?v=1.2.0', './js/hal-dokumen.js?v=1.2.0',
+  './js/hal-laporan.js?v=1.2.0', './js/hal-pengaturan.js?v=1.2.0', './js/app.js?v=1.2.0', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon.svg', './icons/rm-digital-studio.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSI).then(function (c) { return c.addAll(ASET); }).then(function () { return self.skipWaiting(); }));

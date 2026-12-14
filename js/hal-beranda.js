@@ -1,8 +1,8 @@
 /* SIGMA — Beranda: ringkasan, jadwal hari ini, pengingat, nilai, aktivitas, kapasitas. */
 (function () {
   'use strict';
-  /* Predikat: hijau = sangat baik, biru = baik, oranye = cukup, merah = perlu bimbingan */
-  var WARNA_NILAI = ['#16A34A', '#2563EB', '#EA580C', '#DC2626'];
+  /* Predikat: skala biru (tua → muda) dan merah untuk yang perlu bimbingan */
+  var WARNA_NILAI = ['#1D3FE0', '#4F74FF', '#9DB2FF', '#E5484D'];
 
   function muat() {
     var p = App.dashPayload();                                   // {} untuk TA & semester aktif (kunci cache sama dengan saat login)
@@ -73,6 +73,76 @@
       (d.nilai.siswaDinilai ? Grafik.donat(seg, { angka: d.nilai.siswaDinilai, label: 'Siswa dinilai' }) : kosong('nilai', 'Belum ada nilai', 'Input nilai di menu Nilai.')) + '</div>';
   }
 
+
+  /* ================= Komponen gaya v1.2 (mengikuti video referensi) ================= */
+  function labelPeran(u) { return (u.peran || []).map(function (r) { return (R().pilihan.peran || {})[r] || r; }).join(' · '); }
+  /* Kartu Guru digital: kartu gelap bergaya kartu pegawai, foto/inisial, data dari profil & penugasan */
+  function kartuGuru() {
+    var u = me(), p = R().pengaturan || {}, t = taDipilih();
+    var mp = {}; (R().pengampu || []).forEach(function (x) { if (x.guruId === u.id && x.taId === S.ta) mp[x.mapelId] = 1; });
+    var mapelN = Object.keys(mp).map(namaMapel), wali = kelasWaliSaya(S.ta).map(function (k) { return k.nama; });
+    var logo = p.logo ? '<img src="' + esc(p.logo) + '" alt="">' : ik('topi');
+    var bidang = [['NIP', u.nip || '–', 1], ['Tahun ajaran', (t ? t.nama : '–') + ' · ' + (S.sem === '2' ? 'Genap' : 'Ganjil')],
+      ['Mata pelajaran', mapelN.length ? mapelN.slice(0, 2).join(', ') + (mapelN.length > 2 ? ' +' + (mapelN.length - 2) : '') : '–'], ['Wali kelas', wali.length ? wali.join(', ') : '–']];
+    return '<div class="kartu-guru" aria-label="Kartu guru digital">' +
+      '<div class="kg-atas"><span class="kg-logo">' + logo + '</span><span class="kg-sek"><b>' + esc(p.sekolah || 'Nama Sekolah') + '</b><small>' + esc(p.appName || 'SIGMA') + '</small></span><span class="kg-label">Kartu Guru</span></div>' +
+      '<div class="kg-isi"><a class="kg-foto" href="#/pengaturan/akun" title="' + (u.foto ? 'Ganti foto' : 'Tambah foto') + '">' + avatar(u) + (u.foto ? '' : '<span class="kg-kamera">' + ik('unggah', 'sm') + '</span>') + '</a>' +
+        '<div class="kg-data"><b class="kg-nama">' + esc(u.nama || '') + '</b><small class="kg-peran">' + esc(labelPeran(u)) + '</small>' +
+        '<dl>' + bidang.map(function (b) { return '<div><dt>' + b[0] + '</dt><dd' + (b[2] ? ' class="mono"' : '') + '>' + esc(b[1]) + '</dd></div>'; }).join('') + '</dl></div></div>' +
+      '<div class="kg-bawah"><span>' + esc([p.alamat, p.kota].filter(Boolean).join(', ') || 'Sistem Informasi Guru dan Manajemen Administrasi') + '</span><span class="kg-qr">' + ik('perisai', 'sm') + '</span></div></div>';
+  }
+  /* Ringkasan hari ini: dipakai pada tab "Hari ini" di samping Kartu Guru */
+  function kartuHariIni(d) {
+    var j = d.jadwal || [], abs = j.filter(function (x) { return x.absensiId; }).length, jur = j.filter(function (x) { return x.jurnalId; }).length;
+    var baris = [['kalender', 'Jadwal mengajar', j.length + ' sesi'], ['absensi', 'Absensi terisi', j.length ? abs + ' dari ' + j.length : '–'], ['jurnal', 'Jurnal ditulis', j.length ? jur + ' dari ' + j.length : '–'], ['lonceng', 'Perlu tindak lanjut', (d.pengingat || []).length + ' hal']];
+    return '<div class="kartu-guru hari"><div class="kg-atas"><span class="kg-sek"><b>Hari ini</b><small>' + esc(fmtTgl(d.tanggal, true)) + '</small></span><span class="kg-label">Ringkasan</span></div>' +
+      '<div class="kh-baris">' + baris.map(function (b) { return '<div><span>' + ik(b[0], 'sm') + '</span><small>' + b[1] + '</small><b>' + esc(b[2]) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="kg-bawah"><a class="btn kecil kh-btn" href="#/absensi">' + ik('absensi', 'sm') + 'Mulai absensi</a><a class="btn kecil kh-btn hantu" href="#/jurnal?baru=1">' + ik('jurnal', 'sm') + 'Tulis jurnal</a></div></div>';
+  }
+  function panelKartu(d, st) {
+    var tab = st.kartu === 'hari' ? 'hari' : 'kartu';
+    return '<div class="panel-kartu"><div class="pk-kepala">' + pil('kartu-ber', [['kartu', 'Kartu Guru'], ['hari', 'Hari ini']], tab) +
+      '<span class="pil-tgl">' + ik('kalender', 'sm') + '<span>' + esc(fmtTgl(d.tanggal).replace(/ \d{4}$/, '')) + '<small>Hari ini</small></span></span></div>' +
+      (tab === 'hari' ? kartuHariIni(d) : kartuGuru()) + '</div>';
+  }
+  /* "Semua Menu": deretan ikon yang bisa digeser, dengan tombol panah */
+  function semuaMenu() {
+    var m = Shell.menuTerlihat().filter(function (x) { return x.id !== 'beranda'; });
+    return '<div class="kartu semua-menu"><div class="kartu-h"><h2>' + ik('menu', 'sm') + ' Semua Menu</h2><span class="sm-panah"><button type="button" class="btn-bulat" data-geser="-1" aria-label="Geser kiri">' + ik('kiri', 'sm') + '</button><button type="button" class="btn-bulat" data-geser="1" aria-label="Geser kanan">' + ik('kanan', 'sm') + '</button></span></div>' +
+      '<div class="sm-trek" id="sm-trek">' + m.map(function (x) { return '<a href="#/' + x.id + '"><span class="sm-ik">' + ik(x.ikon) + '</span><span>' + esc(x.label.replace('Tahun Ajaran & ', '').replace(' Mengajar', '').replace(' Dokumen', '')) + '</span></a>'; }).join('') + '</div></div>';
+  }
+  /* Banner geser dari data nyata (tanpa konten karangan) */
+  function banner(d) {
+    var p = R().pengaturan || {}, t = taDipilih(), slide = [];
+    slide.push({ k: 'sambut', judul: 'Selamat datang di ' + (p.appName || 'SIGMA'), isi: (p.sekolah || 'Sekolah Anda') + ' · TA ' + (t ? t.nama : '–') + ' semester ' + (S.sem === '2' ? 'genap' : 'ganjil'), btn: ['#/generator', 'Buat dokumen'] });
+    if ((d.pengingat || []).length) slide.push({ k: 'ingat', judul: d.pengingat.length + ' hal perlu tindak lanjut', isi: d.pengingat[0].judul, btn: ['', 'Lihat pengingat'], ingat: 1 });
+    if (d.kelengkapan && d.kelengkapan.total) { var pk = Math.round(d.kelengkapan.ada / d.kelengkapan.total * 100); slide.push({ k: 'perangkat', judul: pk + '% perangkat ajar wajib lengkap', isi: d.kelengkapan.ada + ' dari ' + d.kelengkapan.total + ' dokumen (CP, TP, ATP, Modul Ajar, KKTP, PROTA, PROMES)', btn: ['#/perangkat', 'Lengkapi'] }); }
+    return '<div class="banner"><div class="bn-trek" id="bn-trek">' + slide.map(function (x, i) {
+      return '<div class="bn-slide bn-' + x.k + '"><div class="bn-teks"><b>' + esc(x.judul) + '</b><small>' + esc(x.isi) + '</small>' +
+        (x.ingat ? '<button type="button" class="btn kecil bn-btn" data-pengingat="0">' + esc(x.btn[1]) + '</button>' : '<a class="btn kecil bn-btn" href="' + x.btn[0] + '">' + esc(x.btn[1]) + '</a>') + '</div>' + ilustrasi(x.k) + '</div>';
+    }).join('') + '</div>' + (slide.length > 1 ? '<div class="bn-titik">' + slide.map(function (x, i) { return '<button type="button" data-bn="' + i + '" aria-label="Banner ' + (i + 1) + '"' + (i ? '' : ' class="on"') + '></button>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  /* Ilustrasi banner: gambar SVG sederhana bertema sekolah (topi wisuda, buku, papan centang) */
+  function ilustrasi(k) {
+    var g = {
+      sambut: '<path d="M20 52 60 32l40 20-40 20z" fill="#fff"/><path d="M36 58v16l24 10 24-10V58L60 70z" fill="#9FC0FF"/><path d="M96 54v22" stroke="#FFD24A" stroke-width="4" stroke-linecap="round"/><circle cx="96" cy="78" r="4" fill="#FFD24A"/>',
+      ingat: '<rect x="30" y="24" width="60" height="72" rx="10" fill="#fff"/><path d="M42 46h36M42 60h36M42 74h22" stroke="#9FC0FF" stroke-width="5" stroke-linecap="round"/><circle cx="88" cy="30" r="12" fill="#FFD24A"/><path d="M88 24v7M88 35v1" stroke="#1D3FE0" stroke-width="3" stroke-linecap="round"/>',
+      perangkat: '<path d="M24 34h30a8 8 0 0 1 8 8v52a6 6 0 0 0-6-6H24z" fill="#fff"/><path d="M100 34H70a8 8 0 0 0-8 8v52a6 6 0 0 1 6-6h32z" fill="#DCE6FF"/><path d="M74 60l7 7 13-14" stroke="#1D3FE0" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    };
+    return '<svg class="bn-gbr" viewBox="0 0 120 120" aria-hidden="true">' + (g[k] || g.sambut) + '</svg>';
+  }
+  /* Kehadiran: cincin besar + per kelas + tren mingguan kecil (seperti "Kehadiran Desember" di video) */
+  function kartuKehadiran(d, lap) {
+    var r = ringkasLap(lap), pk = ((lap && lap.perKelas) || []).filter(function (k) { return k.hadir !== null && k.hadir !== undefined; }).slice(0, 4);
+    var tren = (d.tren || []).slice(-6), maks = 100;
+    return '<div class="kartu"><div class="kartu-h"><div><h2>' + ik('absensi', 'sm') + ' Kehadiran semester ini</h2><p>' + (r.pertemuan ? r.pertemuan + ' pertemuan tercatat' : 'Belum ada absensi') + '</p></div><a class="btn hantu kecil" href="#/absensi">Rekap</a></div>' +
+      '<div class="kh-utama">' + cincin(r.hadir, { ukuran: 92, tebal: 9, besar: true, label: 'Kehadiran', sub: 'hadir' }) +
+        '<div class="kh-kelas">' + (pk.length ? pk.map(function (k) { return '<a href="#/absensi" class="kh-k">' + cincin(k.hadir, { ukuran: 40, tebal: 5, label: namaKelas(k.kelasId) }) + '<span><b>' + esc(namaKelas(k.kelasId)) + '</b><small>' + k.pertemuan + ' pertemuan · ' + k.siswa + ' siswa</small></span>' + ik('kanan', 'sm') + '</a>'; }).join('') : '<p class="bantu">Persentase per kelas muncul setelah absensi diisi.</p>') + '</div></div>' +
+      (tren.length > 1 ? '<div class="tren-mini"><small>Tren ' + tren.length + ' minggu terakhir</small><div class="tm-bar">' + tren.map(function (t, i) {
+        return '<span title="' + esc(fmtTgl(t.minggu) + ': ' + t.persen + '%') + '"><i style="height:' + Math.max(6, t.persen / maks * 100) + '%"' + (i === tren.length - 1 ? ' class="on"' : '') + '></i><em>' + esc(fmtTgl(t.minggu).replace(/ \d{4}$/, '').replace(/^(\d+) (\w{3}).*/, '$1 $2')) + '</em></span>';
+      }).join('') + '</div></div>' : '') + '</div>';
+  }
+
   /* ---- Angka gabungan dari laporan.data (sudah ada di backend, tidak perlu deploy ulang) ---- */
   function ringkasLap(lap) {
     var r = { hadir: null, pertemuan: 0, tuntasP: null, tuntas: 0, dinilai: 0 };
@@ -86,10 +156,9 @@
   }
   function kpiBaris(d, lap) {
     var k = d.kpi, r = ringkasLap(lap);
-    return '<div class="g g5 kpi-hp kpi-warna">' +
-      kpi('Total Siswa', angka(k.siswa, 0), 'siswa', k.kelas + ' kelas · ' + k.mapel + ' mapel', true) +
-      kpi('Kehadiran', r.hadir === null ? '–' : angka(r.hadir) + '%', 'absensi', r.pertemuan ? r.pertemuan + ' pertemuan tercatat' : 'Belum ada absensi', true) +
-      kpi('Rata-rata Nilai', d.nilai.rata === null ? '–' : angka(d.nilai.rata), 'nilai', d.nilai.siswaDinilai ? d.nilai.siswaDinilai + ' siswa dinilai' : 'Belum ada nilai', true) +
+    return '<div class="g g4 kpi-hp kpi-biru">' +
+      kpi('Total siswa', angka(k.siswa, 0), 'siswa', k.kelas + ' kelas · ' + k.mapel + ' mapel', true) +
+      kpi('Rata-rata nilai', d.nilai.rata === null ? '–' : angka(d.nilai.rata), 'nilai', d.nilai.siswaDinilai ? d.nilai.siswaDinilai + ' siswa dinilai' : 'Belum ada nilai', true) +
       kpi('Ketuntasan', r.tuntasP === null ? '–' : r.tuntasP + '%', 'piala', r.dinilai ? r.tuntas + ' dari ' + r.dinilai + ' siswa ≥ KKTP' : 'Menunggu nilai masuk', true) +
       kpi('Dokumen', angka(k.dokumen, 0), 'arsip', k.jurnalMinggu ? k.jurnalMinggu + ' jurnal minggu ini' : 'Perangkat ajar & arsip', true) + '</div>';
   }
@@ -168,13 +237,21 @@
         var baris = function (isi) { isi = isi.filter(Boolean); return !isi.length ? '' : '<div class="g' + (isi.length === 2 ? ' g-7-5' : '') + '">' + isi.join('') + '</div>'; };
         var tren = d.tren && d.tren.length > 1 ? '<div class="kartu"><div class="kartu-h"><div><h2>Tren Kehadiran</h2><p>Persentase hadir per minggu (8 minggu terakhir)</p></div></div>' +
           Grafik.garis(d.tren.map(function (t) { return { label: fmtTgl(t.minggu).replace(/ \d{4}$/, ''), nilai: t.persen }; }), { satuan: '%', maks: 100, lebar: 760, tinggi: 240 }) + '</div>' : '';
-        ctx.el.innerHTML = kepala('Beranda', sapa() + ', <b>' + esc(u.nama) + '</b> · ' + esc(fmtTgl(d.tanggal, true)), '<a class="btn" href="#/generator">' + ik('unduh') + 'Ekspor dokumen</a>') +
+        ctx.el.innerHTML = '<div class="kepala beranda-kepala"><div class="t"><h1>Beranda</h1><p>' + sapa() + ', <b>' + esc(u.nama) + '</b></p></div><div class="aksi"><a class="btn" href="#/generator">' + ik('unduh') + 'Ekspor dokumen</a></div></div>' +
           (u.darurat ? '<div class="catatan bad">' + ik('peringatan') + '<span>Anda masuk dengan <b>akses darurat</b>. Gunakan hanya untuk memulihkan akun admin, lalu keluar.</span></div>' : '') +
           kartuLangkah(d.langkah) +
+          '<div class="g beranda-atas">' + panelKartu(d, ctx.st) + '<div class="g ba-kanan">' + semuaMenu() + banner(d) + '</div></div>' +
           kpiBaris(d, lap) +
+          '<div class="g g-5-7">' + kartuKehadiran(d, lap) + jadwalHariIni(d) + '</div>' +
           '<div class="g g3">' + ringkasNilai(d) + rataMapel(lap) + siswaTeratas(lap) + '</div>' +
-          '<div class="g g-7-5">' + jadwalHariIni(d) + pengingat(d) + '</div>' +
-          aksiCepat() + baris(rk ? [rk, aktivitas(d)] : [aktivitas(d), kartuKap]) + baris(rk ? [tren, kartuKap] : [tren]);
+          baris(rk ? [rk, pengingat(d)] : [pengingat(d), aktivitas(d)]) + baris(rk ? [aktivitas(d), kartuKap] : [kartuKap]);
+        ctx.on('click', '[data-pil="kartu-ber"] [data-v]', function (e, b) { ctx.st.kartu = b.getAttribute('data-v'); Router.tampilkan(true); });
+        ctx.on('click', '[data-geser]', function (e, b) { var tr = $('#sm-trek', ctx.el); if (tr) tr.scrollBy({ left: +b.getAttribute('data-geser') * Math.max(200, tr.clientWidth * .7), behavior: 'smooth' }); });
+        var bt = $('#bn-trek', ctx.el);
+        if (bt) {
+          bt.addEventListener('scroll', function () { var i = Math.round(bt.scrollLeft / Math.max(1, bt.clientWidth)); $$('.bn-titik button', ctx.el).forEach(function (x, n) { x.classList.toggle('on', n === i); }); }, { passive: true });
+          ctx.on('click', '[data-bn]', function (e, b) { bt.scrollTo({ left: +b.getAttribute('data-bn') * bt.clientWidth, behavior: 'smooth' }); });
+        }
         ctx.on('click', '[data-pengingat]', function (e, b) { Beranda.bukaPengingat(d.pengingat[+b.getAttribute('data-pengingat')]); });
         ctx.on('click', '[data-tutup-langkah]', function () { localStorage.setItem('sigma_langkah_tutup', '1'); Router.muatUlang(); });
       });

@@ -9,6 +9,26 @@
   var AKSEN = [['navy', '#0F2A4D', 'Biru Navy'], ['laut', '#00506E', 'Biru Laut'], ['hijau', '#155E46', 'Hijau Hutan'], ['cokelat', '#6B3E1E', 'Cokelat']];
   var tabSaya = function () { return TAB.filter(function (t) { return !t[3] || adm(); }); };
 
+  /* Foto Kartu Guru: potong tengah rasio 4:5, perkecil ke 240×300, JPEG ≤ ±30 KB (muat di satu sel Sheets) */
+  function kompresFoto(file) {
+    return new Promise(function (ok, gagal) {
+      if (!/^image\//.test(file.type)) return gagal(new Error('Pilih berkas gambar (JPG/PNG).'));
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var W0 = 240, H0 = 300, r = W0 / H0, sw = im.width, sh = im.height, sx = 0, sy = 0;
+        if (sw / sh > r) { sx = (sw - sh * r) / 2; sw = sh * r; } else { sy = (sh - sw / r) / 2; sh = sw / r; }
+        var c = document.createElement('canvas'); c.width = W0; c.height = H0;
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W0, H0); g.imageSmoothingQuality = 'high';
+        g.drawImage(im, sx, sy, sw, sh, 0, 0, W0, H0); URL.revokeObjectURL(url);
+        var q = .86, d = c.toDataURL('image/jpeg', q);
+        while (d.length > 42000 && q > .4) { q -= .08; d = c.toDataURL('image/jpeg', q); }
+        if (d.length > 44000) return gagal(new Error('Foto terlalu rumit untuk dikecilkan. Coba foto lain.'));
+        ok(d);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); gagal(new Error('Gambar tidak bisa dibaca.')); };
+      im.src = url;
+    });
+  }
   function kecilkanLogo(file) {
     return new Promise(function (ok, gagal) {
       if (!/^image\//.test(file.type)) return gagal(new Error('Pilih berkas gambar (PNG, JPG, WebP, atau SVG).'));
@@ -100,12 +120,30 @@
       var u = me();
       w.innerHTML = (u.darurat ? '<div class="catatan warn">' + ik('peringatan') + '<span>Anda masuk dengan akses darurat. Ganti sandi darurat di bawah, atau pulihkan akun admin di Pengguna & Hak Akses.</span></div>' : '<div class="kartu"><div class="kartu-h"><div><h2>Profil</h2><p>Nama dan NIP dipakai di tanda tangan dokumen.</p></div></div><form class="fg" id="f-profil" onsubmit="return false">' +
         f('Nama lengkap (dengan gelar)', '<input class="in" name="nama" value="' + esc(u.nama) + '">') + f('Email', '<input class="in" value="' + esc(u.email) + '" disabled>', 'Email diubah oleh admin.') +
-        f('NIP', '<input class="in mono" name="nip" value="' + esc(u.nip) + '">') + f('No. HP', '<input class="in mono" name="hp" value="' + esc((R().pengguna.filter(function (x) { return x.id === u.id; })[0] || {}).hp || '') + '">') +
+        f('NIP', '<input class="in mono" name="nip" value="' + esc(u.nip) + '">') + f('No. HP', '<input class="in mono" name="hp" value="' + esc(u.hp || '') + '">') +
         '<div class="penuh" style="display:flex;justify-content:flex-end">' + tombol('Simpan profil', 'simpan', 'utama', 'data-simpan-profil') + '</div></form></div>') +
+        (u.darurat ? '' : '<div class="kartu"><div class="kartu-h"><div><h2>Foto Kartu Guru</h2><p>Tampil di Kartu Guru pada Beranda dan di menu akun. Gambar otomatis dipotong dan dikecilkan.</p></div></div>' +
+          '<div class="foto-profil"><span class="kg-foto kecil" id="foto-prev">' + avatar(u) + '</span><div class="fp-aksi">' +
+          '<label class="btn utama">' + ik('unggah') + (u.foto ? 'Ganti foto' : 'Pilih foto') + '<input type="file" accept="image/*" id="in-foto" hidden></label>' +
+          (u.foto ? tombol('Hapus foto', 'hapus', 'bahaya', 'data-hapus-foto') : '') + '<small class="bantu">JPG atau PNG. Pakai foto setengah badan dengan latar polos agar rapi.</small></div></div></div>') +
+        '<div class="kartu"><div class="kartu-h"><div><h2>Tampilan</h2><p>Berlaku di perangkat ini.</p></div></div><div class="seg-tema" data-pil="mode-akun">' +
+          [['auto', 'monitor', 'Sistem'], ['terang', 'matahari', 'Terang'], ['gelap', 'bulan', 'Gelap']].map(function (x) { return '<button type="button" data-v="' + x[0] + '"' + (Tema.mode() === x[0] ? ' class="on"' : '') + '>' + ik(x[1]) + '<span>' + x[2] + '</span></button>'; }).join('') + '</div></div>' +
         '<div class="kartu"><div class="kartu-h"><div><h2>Kata sandi</h2><p>' + (u.harusGanti ? 'Anda masih memakai sandi sementara.' : 'Gunakan minimal 8 karakter berisi huruf dan angka.') + '</p></div>' + tombol('Ganti kata sandi', 'kunci', u.harusGanti ? 'utama' : '', 'data-ganti') + '</div></div>' +
         '<div class="kartu"><div class="kartu-h"><div><h2>Sesi di perangkat lain</h2><p>Keluarkan akun Anda dari semua perangkat lain (mis. komputer sekolah yang lupa keluar).</p></div>' + tombol('Keluar dari semua perangkat', 'keluar', 'bahaya', 'data-keluar-semua') + '</div></div>';
       ctx.on('click', '[data-simpan-profil]', function (e, b) { sibuk(b, simpanRef('profil.simpan', bacaForm($('#f-profil', w)))).then(function () { Toast.tampil('Profil disimpan.'); Router.muatUlang(); }, Toast.galat); });
       ctx.on('click', '[data-ganti]', function () { gantiSandi(false); });
+      var simpanFoto = function (foto, el) {
+        var d = Object.assign(bacaForm($('#f-profil', w)) || {}, { foto: foto });
+        if (!d.nama) d.nama = u.nama;
+        return sibuk(el, simpanRef('profil.simpan', d)).then(function () { Toast.tampil(foto ? 'Foto disimpan.' : 'Foto dihapus.'); Shell.perbarui(); Router.muatUlang(); }, Toast.galat);
+      };
+      var inF = $('#in-foto', w);
+      if (inF) inF.onchange = function () {
+        var fl = inF.files[0]; if (!fl) return;
+        kompresFoto(fl).then(function (dURL) { $('#foto-prev', w).innerHTML = '<img src="' + dURL + '" alt="">'; return simpanFoto(dURL, inF.parentNode); }, Toast.galat);
+      };
+      ctx.on('click', '[data-hapus-foto]', function (e, b) { konfirm('Hapus foto Kartu Guru?', { label: 'Hapus', bahaya: true }).then(function (y) { if (y) simpanFoto('', b); }); });
+      ctx.on('click', '[data-pil="mode-akun"] button', function (e, b) { Tema.atur(b.getAttribute('data-v')); Shell.ikonTema(); $$('[data-pil="mode-akun"] button', w).forEach(function (x) { x.classList.toggle('on', x === b); }); });
       ctx.on('click', '[data-keluar-semua]', function () { konfirm('Keluarkan akun dari semua perangkat, termasuk perangkat ini?', { label: 'Keluarkan', bahaya: true }).then(function (y) { if (y) T('auth.keluarSemua', {}).then(function () { Sesi.keluar(); }, Toast.galat); }); });
     },
     keamanan: function (ctx, w) {
@@ -131,7 +169,7 @@
         var warna = function (p) { return p >= k.ambang.kritis ? 'bad' : p >= k.ambang.peringatan ? 'warn' : ''; };
         var sisa = k.drive.batas ? Math.max(0, k.drive.batas - k.drive.terpakai) : 0;
         w.innerHTML = (k.status !== 'aman' ? '<div class="catatan ' + (k.status === 'kritis' ? 'bad' : 'warn') + '">' + ik('peringatan') + '<span>Penggunaan penyimpanan ' + (k.status === 'kritis' ? 'sudah kritis' : 'mendekati batas') + ' (' + k.persen + '%). Hapus berkas besar yang tidak diperlukan atau arsipkan data lama.</span></div>' : '') +
-          '<div class="g g3 kpi-warna">' + kpi('Total kapasitas Drive', k.drive.batas ? ukuran(k.drive.batas) : '∞', 'awan', 'Kuota akun Google pemilik', true) + kpi('Terpakai', ukuran(k.drive.terpakai), 'database', k.drive.persen + '% dari kuota', true) + kpi('Sisa ruang', k.drive.batas ? ukuran(sisa) : '∞', 'arsip', k.berkas.jumlah + ' berkas aplikasi (' + ukuran(k.berkas.ukuran) + ')', true) + '</div>' +
+          '<div class="g g3 kpi-biru">' + kpi('Total kapasitas Drive', k.drive.batas ? ukuran(k.drive.batas) : '∞', 'awan', 'Kuota akun Google pemilik', true) + kpi('Terpakai', ukuran(k.drive.terpakai), 'database', k.drive.persen + '% dari kuota', true) + kpi('Sisa ruang', k.drive.batas ? ukuran(sisa) : '∞', 'arsip', k.berkas.jumlah + ' berkas aplikasi (' + ukuran(k.berkas.ukuran) + ')', true) + '</div>' +
           '<div class="kartu"><div class="kartu-h"><div><h2>Penggunaan</h2><p>Dihitung ' + esc(fmtWaktu(k.dihitung)) + (k.cached ? ' (dari cache)' : '') + '</p></div>' + tombol('Hitung ulang', 'segarkan', 'kecil', 'data-hitung') + '</div><div class="g" style="gap:18px">' +
           '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><b>Database Google Sheets</b><span class="mono">' + angka(k.database.sel, 0) + ' / ' + angka(k.database.batas, 0) + ' sel · ' + k.database.persen + '%</span></div>' + progres(k.database.persen, warna(k.database.persen), [{ p: k.ambang.peringatan }, { p: k.ambang.kritis, k: 1 }]) + '</div>' +
           '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><b>Google Drive (akun)</b><span class="mono">' + k.drive.persen + '%</span></div>' + progres(k.drive.persen, warna(k.drive.persen), [{ p: k.ambang.peringatan }, { p: k.ambang.kritis, k: 1 }]) + '</div>' +

@@ -27,7 +27,7 @@
         var hadirKelas = (function () { var h0 = 0, t = 0; daftar.forEach(function (s) { var x = (rk.siswa[s.id] || {}).hadir || {}; h0 += x.H || 0; t += x.total || 0; }); return t ? Math.round(h0 / t * 1000) / 10 : null; })();
         ctx.el.innerHTML = kepala('Wali Kelas ' + esc(k.nama || ''), 'Semester ' + semLabel() + ' · TA ' + esc(namaTA()) + ' · ' + daftar.length + ' siswa',
           (kd.length > 1 ? '<select class="in" id="w-kelas" style="width:auto">' + opsi(kd, st.kelas) + '</select>' : '') + (tulis ? '<a class="btn" href="#/absensi?kelas=' + st.kelas + '&mapel=harian">' + ik('absensi') + 'Absensi harian</a>' : '')) +
-          '<div class="g g4 kpi-hp kpi-warna">' + kpi('Jumlah Siswa', daftar.length, 'siswa', (daftar.filter(function (s) { return s.jk === 'L'; }).length) + ' L · ' + daftar.filter(function (s) { return s.jk === 'P'; }).length + ' P', true) +
+          '<div class="g g4 kpi-hp kpi-biru">' + kpi('Jumlah Siswa', daftar.length, 'siswa', (daftar.filter(function (s) { return s.jk === 'L'; }).length) + ' L · ' + daftar.filter(function (s) { return s.jk === 'P'; }).length + ' P', true) +
           kpi('Rata-rata Kelas', angka(rataKelas), 'nilai', rk.mapel.length + ' mapel dinilai', true) + kpi('Kehadiran', hadirKelas === null ? '–' : angka(hadirKelas) + '%', 'absensi', rk.pertemuan + ' pertemuan tercatat', true) + kpi('Catatan Siswa', catatan.length, 'catatan', 'Semester ini', true) + '</div>' +
           tabs([['siswa', 'Ringkasan Siswa', 'siswa'], ['kehadiran', 'Kehadiran', 'absensi'], ['leger', 'Leger Nilai', 'nilai'], ['catatan', 'Catatan Siswa', 'catatan'], ['rapor', 'Rapor & Laporan', 'generator']], tab) + '<div id="isi-w"></div>';
         var w = $('#isi-w', ctx.el), ks = $('#w-kelas', ctx.el);

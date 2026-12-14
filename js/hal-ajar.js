@@ -18,7 +18,19 @@
       f('Mata pelajaran', '<select class="in" id="p-mapel">' + (o.semua ? '<option value=""' + (!st.mapel ? ' selected' : '') + '>Semua mapel</option>' : '') + (o.harian ? '<option value="harian"' + (st.mapel === 'harian' ? ' selected' : '') + '>Harian (wali kelas)</option>' : '') + opsi(mapelDaftar, st.mapel) + '</select>') +
       (o.tanggal ? f('Tanggal', '<input class="in" type="date" id="p-tgl" value="' + esc(st.tgl) + '" max="' + iso() + '">') : '') +
       (o.bulan ? f('Bulan', '<input class="in" type="month" id="p-bulan" value="' + esc(st.bulan) + '">') : '') +
-      '</div>' + (o.ekstra || '') + '</div>';
+      '</div>' + (o.tanggal ? pitaTanggal(st.tgl) : '') + (o.ekstra || '') + '</div>';
+  }
+  /* Pita tanggal mingguan (Sen–Min) seperti di video: ketuk hari untuk berpindah tanggal; panah = minggu lain */
+  function tglObj(s) { var p = String(s || iso()).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+  function tglIso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function pitaTanggal(tgl) {
+    var d = tglObj(tgl), hariIni = iso(), senin = new Date(d); senin.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    var NAMA = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'], hari = [];
+    for (var i = 0; i < 7; i++) { var x = new Date(senin); x.setDate(senin.getDate() + i); hari.push(x); }
+    var depan = new Date(senin); depan.setDate(senin.getDate() + 7);
+    return '<div class="pita-tgl" id="pita-tgl" style="margin-top:14px"><button type="button" class="btn-bulat" data-minggu="-7" aria-label="Minggu sebelumnya">' + ik('kiri', 'sm') + '</button><div class="hari7">' +
+      hari.map(function (x, i) { var v = tglIso(x), nanti = v > hariIni; return '<button type="button" data-tgl="' + v + '"' + (nanti ? ' disabled' : '') + ' class="' + [v === tgl ? 'on' : '', v === hariIni ? 'ini' : '', i === 6 ? 'libur' : ''].join(' ') + '" aria-label="' + esc(fmtTgl(v, true)) + '"' + (nanti ? ' style="opacity:.4;cursor:not-allowed"' : '') + '><small>' + NAMA[i] + '</small><b>' + x.getDate() + '</b></button>'; }).join('') +
+      '</div><button type="button" class="btn-bulat" data-minggu="7" aria-label="Minggu berikutnya"' + (tglIso(depan) > hariIni ? ' disabled style="opacity:.4"' : '') + '>' + ik('kanan', 'sm') + '</button></div>';
   }
   function ikatPemilih(ctx, ulang0) {
     var st = ctx.st, simpanan = JSON.stringify(st);
@@ -32,6 +44,12 @@
     if (m) m.onchange = function () { st.mapel = this.value; st.pilih = ''; ulang(); };
     if (t) t.onchange = function () { st.tgl = this.value || iso(); ulang(); };
     if (b) b.onchange = function () { st.bulan = this.value; ulang(); };
+    var pt = $('#pita-tgl', ctx.el);
+    if (pt) pt.onclick = function (e) {
+      var x = e.target.closest('button'); if (!x || x.disabled) return;
+      if (x.hasAttribute('data-tgl')) { st.tgl = x.getAttribute('data-tgl'); ulang(); return; }
+      if (x.hasAttribute('data-minggu')) { var d = tglObj(st.tgl); d.setDate(d.getDate() + +x.getAttribute('data-minggu')); var v = tglIso(d); st.tgl = v > iso() ? iso() : v; ulang(); }
+    };
   }
   function tanpaKelas(judul) { return kepala(judul) + kosong('kelas', 'Belum ada kelas untuk Anda', adm() ? 'Buat kelas dan penugasan mengajar terlebih dulu.' : 'Minta admin menambahkan penugasan mengajar atau wali kelas untuk akun Anda.', adm() ? '<a class="btn utama kecil" href="#/kelas">Buka Kelas & Mapel</a>' : ''); }
 

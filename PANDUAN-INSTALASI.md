@@ -1,11 +1,11 @@
-# Panduan Instalasi SIGMA v1.0.0
+# Panduan Instalasi SIGMA v1.2.0
 
 SIGMA terdiri dari dua bagian:
 
 | Bagian | Isi | Tempat |
 |---|---|---|
 | **Backend** | 12 berkas (`appsscript.json` + 11 berkas `.gs`) | Google Apps Script di akun Google Anda |
-| **Frontend** | Isi ZIP `sigma-frontend-v1.0.0.zip` (`index.html`, `css/`, `js/`, `icons/`, …) | GitHub Pages (gratis) |
+| **Frontend** | Isi ZIP `sigma-frontend-v1.2.0.zip` (`index.html`, `css/`, `js/`, `icons/`, …) | GitHub Pages (gratis) |
 
 Data tersimpan di **Google Sheets** dan **Google Drive** milik akun Anda sendiri. Waktu pemasangan ±45–60 menit. Kerjakan di laptop.
 
@@ -91,14 +91,13 @@ Semua disimpan di **⚙ Setelan proyek → Script Properties**, tidak pernah di 
 ## B. Frontend (GitHub Pages)
 
 ### B1. Ekstrak ZIP
-Klik kanan `sigma-frontend-v1.0.0.zip` → **Extract All / Ekstrak Semua**. Folder hasil ekstrak (`sigma-frontend-v1.0.0`) **itulah folder proyek** — di dalamnya langsung ada `index.html`, `css`, `js`, `icons`. Folder inilah yang nanti di-`git init`.
+Klik kanan `sigma-frontend-v1.2.0.zip` → **Extract All / Ekstrak Semua**. Folder hasil ekstrak (`sigma-frontend-v1.2.0`) **itulah folder proyek** — di dalamnya langsung ada `index.html`, `css`, `js`, `icons`. Folder inilah yang nanti di-`git init`.
 
 ### B2. Isi alamat server
 Buka `js/config.js` dengan Notepad, ganti seluruh isinya, simpan:
 ```js
 window.CONFIG = {
-  GAS_API_URL: 'https://script.google.com/macros/s/ID-ANDA/exec',
-  VERSI: '1.0.0'
+  GAS_API_URL: 'https://script.google.com/macros/s/ID-ANDA/exec'
 };
 ```
 
@@ -125,7 +124,7 @@ Harus terlihat `index.html`, `css`, `js`, `icons` di baris teratas. Bila yang te
 ```
 git init
 git add .
-git commit -m "SIGMA v1.0.0"
+git commit -m "SIGMA v1.2.0"
 git branch -M main
 git remote add origin https://github.com/USERNAME/sigma.git
 git push -u origin main
@@ -144,6 +143,14 @@ git commit -m "Pembaruan"
 git push
 ```
 Tampilan masih versi lama? Tekan **Ctrl+Shift+R**, atau tutup penuh aplikasi di HP lalu buka lagi.
+
+### Memasang versi baru (mis. dari v1.1.0 ke v1.2.0)
+1. Ekstrak paket pembaruan (`sigma-update-v1.2.0.zip`, sengaja **tanpa** `js/config.js`).
+2. Salin seluruh isinya ke folder proyek Anda (folder yang berisi `index.html`), pilih **Ganti berkas di tujuan / Replace**. Berkas `js/config.js` milik Anda tidak tersentuh.
+3. Kirim ke GitHub: `git add .` → `git commit -m "SIGMA v1.2.0"` → `git push`.
+4. Backend: tempel ulang hanya berkas `.gs` yang disebut di catatan rilis, simpan, lalu **Deploy → Kelola deployment → ✏️ → Versi: Versi baru → Deploy**. URL `/exec` tetap sama, jadi `js/config.js` tidak perlu diubah.
+   - **v1.2.0**: `Config.gs`, `Auth.gs`, `Master.gs`. Tidak perlu menjalankan `setupAppEnvironment` lagi; kolom `foto` di tab Pengguna dibuat otomatis saat foto pertama disimpan. Data lama tetap utuh.
+   - v1.1.0: tidak ada perubahan backend.
 
 ---
 
@@ -213,6 +220,7 @@ Aplikasi memakai pola cache berlapis: kembali ke menu yang sudah dibuka tampil s
 | Situs GitHub Pages 404 | `index.html` tidak berada di root repository. Pastikan `git init` dijalankan di folder yang berisi `index.html` (B5 langkah 2). |
 | Tampilan tanpa warna/gaya | Folder `css`/`js` tidak ikut terunggah. Jangan unggah lewat web GitHub; pakai `git push`. |
 | `git push` ditolak "Password authentication is not supported" | Pakai Personal Access Token (B5). |
+| Foto Kartu Guru sudah dipilih tetapi tidak muncul | Backend belum diperbarui ke v1.2.0. Tempel ulang `Config.gs`, `Auth.gs`, `Master.gs`, lalu buat **Versi baru** di Kelola deployment. |
 | Unggah berkas gagal | Maksimal 10 MB per berkas; jenis yang diizinkan: PDF, Word, Excel, PowerPoint, gambar, ZIP, TXT/CSV. |
 
 ## H. Batasan yang perlu diketahui

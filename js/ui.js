@@ -57,6 +57,16 @@
     }).join(''), function (i) { var t = asli[+i]; if (t) t.click(); });
   });
 
+  /* Cincin persentase: v = 0–100 (null → '–') */
+  function cincin(v, o) {
+    o = o || {}; var uk = o.ukuran || 64, tb = o.tebal || 7, r = (uk - tb) / 2, c = 2 * Math.PI * r;
+    var ada = v !== null && v !== undefined && !isNaN(v), p = ada ? Math.max(0, Math.min(100, +v)) : 0;
+    return '<span class="cincin" style="width:' + uk + 'px;height:' + uk + 'px" role="img" aria-label="' + esc((o.label || '') + ' ' + (ada ? Math.round(p) + '%' : 'belum ada data')) + '">' +
+      '<svg width="' + uk + '" height="' + uk + '" viewBox="0 0 ' + uk + ' ' + uk + '"><circle class="trek" cx="' + uk / 2 + '" cy="' + uk / 2 + '" r="' + r + '" fill="none" stroke-width="' + tb + '"/>' +
+      (ada ? '<circle class="isi" cx="' + uk / 2 + '" cy="' + uk / 2 + '" r="' + r + '" fill="none" stroke-width="' + tb + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + (c * (1 - p / 100)).toFixed(2) + '"/>' : '') + '</svg>' +
+      '<b style="font-size:' + Math.round(uk * (o.besar ? .3 : .25)) + 'px">' + (ada ? Math.round(p) + (o.tanpaPersen ? '' : '<span style="font-size:.6em">%</span>') : '–') + (o.sub ? '<small>' + esc(o.sub) + '</small>' : '') + '</b></span>';
+  }
+
   function statusChip(s) { var m = { H: 'ok', S: 'warn', I: 'info', A: 'bad' }; return '<span class="chip mono ' + (m[s] || '') + '">' + esc(s || '–') + '</span>'; }
 
   /* ---------- Tabel ---------- */
@@ -154,8 +164,8 @@
   }, { passive: true });
 
   /* ---------- Grafik ---------- */
-  /* Palet kategori (sama dengan kartu KPI): biru, hijau, ungu, oranye, teal, merah muda */
-  var WARNA = ['#2563EB', '#16A34A', '#7C3AED', '#EA580C', '#0891B2', '#DB2777'];
+  /* Palet v1.2: keluarga biru (biru elektrik → biru langit), selaras dengan seluruh antarmuka */
+  var WARNA = ['#1D3FE0', '#4F74FF', '#22B8F0', '#8FA6FF', '#0B2A9E', '#5BD0F7'];
   function warnaSeri(i) { return getComputedStyle(document.documentElement).getPropertyValue('--tema') === 'gelap' ? WARNA[i % WARNA.length] : WARNA[i % WARNA.length]; }
   function batang(data, o) {
     o = o || {};
@@ -204,5 +214,5 @@
       '<text x="80" y="78" text-anchor="middle" style="font:700 26px var(--fd);fill:var(--text)">' + esc(tengah ? tengah.angka : total) + '</text><text x="80" y="98" text-anchor="middle" style="font:500 11px var(--f);fill:var(--text-2)">' + esc(tengah ? tengah.label : 'Total') + '</text></svg><div class="legenda">' + leg + '</div></div>';
   }
 
-  Object.assign(W, { kosong: kosong, kepala: kepala, kpi: kpi, chip: chip, tombol: tombol, aksiBaris: aksiBaris, pil: pil, tabs: tabs, progres: progres, statusChip: statusChip, Tabel: Tabel, Grafik: { batang: batang, garis: garis, donat: donat, WARNA: WARNA } });
+  Object.assign(W, { kosong: kosong, kepala: kepala, kpi: kpi, chip: chip, tombol: tombol, aksiBaris: aksiBaris, cincin: cincin, pil: pil, tabs: tabs, progres: progres, statusChip: statusChip, Tabel: Tabel, Grafik: { batang: batang, garis: garis, donat: donat, WARNA: WARNA } });
 })(window);
